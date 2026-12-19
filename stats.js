@@ -114,12 +114,18 @@
     return 'stay-15plus';
   }
 
-  async function counter(path) {
+  async function counter(path, tries) {
+    const left = tries == null ? 2 : tries;
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 5000);
     try {
-      const res = await fetch(API + path, { signal: ctl.signal, cache: 'no-store', keepalive: true });
+      const res = await fetch(API + path, { signal: ctl.signal, cache: 'no-store' });
       if (res.status === 404) return 0;
+      if (res.status === 429 && left > 0) {
+        clearTimeout(t);
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        return counter(path, left - 1);
+      }
       if (!res.ok) return null;
       const data = await res.json();
       return typeof data.value === 'number' ? data.value : 0;
@@ -138,7 +144,9 @@
   function hitOnLeave(key) {
     if (localHost) return;
     try {
-      fetch(API + '/hit/' + NS + '/' + key, { cache: 'no-store', keepalive: true }).catch(() => {});
+      const beacon = new Image();
+      beacon.referrerPolicy = 'no-referrer';
+      beacon.src = API + '/hit/' + NS + '/' + key + '/shield?t=' + Date.now();
     } catch { /* ignore */ }
   }
 
@@ -193,6 +201,10 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') finish();
     });
+    document.addEventListener('click', (event) => {
+      const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      if (link) finish();
+    }, true);
   }
 
   function fmt(n) {
