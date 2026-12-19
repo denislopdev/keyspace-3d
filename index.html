@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a101a">
+<title>KeySpace — 3D multilingual keyboard</title>
+<style>
+:root{color-scheme:dark;--bg:#0a101a;--panel:#101b2b;--line:#30445a;--accent:#75e6fa;--muted:#8da4b7;--white:#e6f6fb}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 45%,#142d3c 0%,#0a101a 66%);color:var(--white);font:14px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header{display:flex;align-items:center;gap:16px;padding:18px 28px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:20px;letter-spacing:.04em;white-space:nowrap}.brand span{color:var(--accent)}
+header label{margin-left:auto;color:var(--muted);font-size:12px;display:flex;gap:8px;align-items:center}
+select,.control{background:#142232;border:1px solid var(--line);border-radius:8px;padding:9px 13px;color:var(--white);white-space:nowrap}
+.control:hover,select:hover{border-color:#75e6fa}.control.active{border-color:var(--accent);background:#1c4352;color:#b7f5ff}
+.compose{width:min(880px,calc(100% - 32px));margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.compose textarea{width:100%;resize:none;min-height:80px;height:100px;max-height:25vh;background:#0d1825e8;border:1px solid var(--line);border-radius:12px;padding:15px 17px;font-size:21px;line-height:1.4;outline:none}
+textarea::placeholder{color:#5e778c}.compose textarea:focus{border-color:#75e6fa}
+.actions{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+#status{font-size:12px;color:var(--muted);margin-right:auto}
+.actions .control{padding:6px 11px;font-size:12px}
+#stage{position:relative;flex:1;min-height:180px;overflow:hidden;touch-action:none;perspective:1000px;isolation:isolate;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage.dragging{cursor:grabbing}#space{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.key{appearance:none;position:absolute;left:0;top:0;width:58px;height:58px;border:1px solid #5fbed1;border-radius:8px;background:linear-gradient(155deg,rgba(26,83,104,.94),rgba(11,30,46,.94));box-shadow:inset 0 0 12px #63d8ee1a,0 0 14px #40d2fb1f,0 3px 0 #112737;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d;transition:transform 1.05s cubic-bezier(.2,.75,.22,1),width .85s,background .16s,border-color .16s,box-shadow .16s;cursor:pointer;overflow:hidden;padding:0;color:#f0fcff;font-size:25px;font-weight:600;line-height:1;outline:none}
+.key .hint{position:absolute;top:6px;right:6px;font-size:10px;font-weight:400;color:#93c7d5}
+.key.special{background:linear-gradient(160deg,#263d55,#122337);border-color:#53738e;font-size:14px;font-weight:500}.key.spacebar{letter-spacing:.12em;font-size:12px;color:#a4c8d7}
+.key:hover,.key:focus-visible{border-color:#c5faff;box-shadow:0 0 24px #62e8fd66;background:#28647a}.key.pressed,.key.on{background:#a1f2ff;color:#092535;border-color:#e7fcff;box-shadow:0 0 28px #70eaffaa}.key.pressed .hint,.key.on .hint{color:#16465a}
+footer{padding:8px 12px max(14px,env(safe-area-inset-bottom));text-align:center;display:flex;flex-direction:column;gap:10px}
+.modes{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}.modes .control{font-size:12px;letter-spacing:.045em;text-transform:uppercase}
+.instructions{color:var(--muted);font-size:12px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.instructions b{color:#c5e1ea;font-weight:500}
+.credit{display:flex;justify-content:center;gap:5px;color:#647d91;font-size:11px}.credit a{color:#9dbdce;text-decoration:none}
+@media(max-width:600px){header{padding:12px 15px;gap:8px}.brand{font-size:18px}header label{gap:4px}select{padding:7px 8px}.compose textarea{height:84px;font-size:18px}.modes .control{padding:8px;font-size:10px}footer{gap:7px}.instructions{font-size:10px}.credit{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.key{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Key<span>Space</span> 3D</div>
+  <label>Language
+    <select id="language" aria-label="Keyboard language">
+      <option value="en">English</option><option value="ru">Русский</option><option value="he">עברית</option><option value="uk">Українська</option><option value="es">Español</option>
+    </select>
+  </label>
+</header>
+<section class="compose">
+  <textarea id="output" dir="auto" spellcheck="false" aria-label="Typed text" placeholder="Type here…"></textarea>
+  <div class="actions"><span id="status" role="status">0 characters</span><button class="control" id="copy">Copy</button><button class="control" id="clear">Clear</button></div>
+</section>
+<main id="stage" aria-label="Interactive 3D keyboard"><div id="space"></div></main>
+<footer>
+  <div class="modes" aria-label="Keyboard shape">
+    <button class="control active" data-mode="keyboard" aria-pressed="true">Keyboard</button>
+    <button class="control" data-mode="sphere" aria-pressed="false">Sphere</button>
+    <button class="control" data-mode="helix" aria-pressed="false">Helix</button>
+    <button class="control" data-mode="grid" aria-pressed="false">Grid</button>
+    <button class="control" id="spin" aria-pressed="false">Auto rotate</button>
+    <button class="control" id="reset">Reset view</button>
+  </div>
+  <div class="instructions">Drag to rotate · Scroll / pinch to zoom · Click keys to type</div>
+  <div class="credit">Inspired by <a href="https://threejs.org/examples/css3d_periodictable.html" target="_blank" rel="noopener">Three.js periodic table</a></div>
+</footer>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const stage=$('stage'), space=$('space'), out=$('output'), language=$('language'), status=$('status');
+const layouts={
+ en:{rows:['`1234567890-=','qwertyuiop[]\\','asdfghjkl;\'','zxcvbnm,./'],shift:['~!@#$%^&*()_+','QWERTYUIOP{}|','ASDFGHJKL:"','ZXCVBNM<>?']},
+ ru:{rows:['ё1234567890-=','йцукенгшщзхъ\\','фывапролджэ','ячсмитьбю.'],shift:['Ё!"№;%:?*()_+','ЙЦУКЕНГШЩЗХЪ/','ФЫВАПРОЛДЖЭ','ЯЧСМИТЬБЮ,']},
+ he:{rows:[';1234567890-=','/\'קראטוןםפ][\\','שדגכעיחלךף,','זסבהנמצתץ.'],shift:['~!@#$%^&*)(_+','QWERTYUIOP{}|','ASDFGHJKL:"','ZXCVBNM<>?']},
+ uk:{rows:['\'1234567890-=','йцукенгшщзхїґ','фівапролджє','ячсмитьбю.'],shift:['₴!"№;%:?*()_+','ЙЦУКЕНГШЩЗХЇҐ','ФІВАПРОЛДЖЄ','ЯЧСМИТЬБЮ,']},
+ es:{rows:['º1234567890\'¡','qwertyuiop`+ç','asdfghjklñ´','zxcvbnm,.-'],shift:['ª!"·$%&/()=?¿','QWERTYUIOP^*Ç','ASDFGHJKLÑ¨','ZXCVBNM;:_']}
+};
+const codes=[
+ ['Backquote','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal'],
+ ['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','BracketLeft','BracketRight','Backslash'],
+ ['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Quote'],
+ ['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash']
+];
+const special=(code,label,units)=>({code,label,units,special:true});
+const chars=(r)=>codes[r].map((code,col)=>({code,r,col,units:1}));
+const rows=[
+ [...chars(0),special('Backspace','⌫',2)],
+ [special('Tab','Tab',1.5),...chars(1)],
+ [special('CapsLock','Caps',1.75),...chars(2),special('Enter','Enter ↵',2.25)],
+ [special('ShiftLeft','Shift ⇧',2.25),...chars(3),special('ShiftRight','Shift ⇧',2.75)],
+ [special('ArrowLeft','←',1.35),special('Space','SPACE',9),special('ArrowRight','→',1.35)]
+];
+const entries=[], lookup=new Map();
+let mode='keyboard', shift=false,caps=false,physicalShift=false, rx=-5,ry=0,zoom=1,fit=1,spinning=false;
+let cursorStart=0,cursorEnd=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const gap=7, unit=65;
+for(let r=0;r<rows.length;r++){
+ const total=rows[r].reduce((a,k)=>a+k.units*unit,0)-gap;
+ let x=-total/2;
+ for(const k of rows[r]){
+   const w=k.units*unit-gap;
+   const b=document.createElement('button'); b.type='button'; b.className='key'+(k.special?' special':'')+(k.code==='Space'?' spacebar':'');
+   const label=document.createElement('span'),hint=document.createElement('span');hint.className='hint';b.append(label,hint);
+   const item={...k,caption:k.label,b,label,hint,w,x:x+w/2,y:(r-2)*unit};entries.push(item);lookup.set(k.code,item);x+=k.units*unit;space.appendChild(b);
+   b.addEventListener('pointerdown',e=>e.preventDefault());
+   b.addEventListener('click',e=>{if(performance.now()<suppressUntil&&e.detail!==0)return;activate(item);});
+ }
+}
+function languageLayout(){return layouts[language.value]||layouts.en;}
+function symbols(k){const l=languageLayout();return [Array.from(l.rows[k.r]||'')[k.col]||'',Array.from(l.shift[k.r]||'')[k.col]||''];}
+function keyValue(k){
+ const [lo,hi]=symbols(k);const letter=lo.toUpperCase()!==lo.toLowerCase();
+ const shifted=shift||physicalShift;
+ return (letter?(shifted!==caps):shifted)?hi:lo;
+}
+function refresh(){
+ for(const k of entries){
+  if(k.special){k.label.textContent=k.caption;k.hint.textContent='';}
+  else {const [lo,hi]=symbols(k);k.label.textContent=keyValue(k);k.hint.textContent=lo===hi?'':(keyValue(k)===hi?lo:hi);}
+  k.b.setAttribute('aria-label',k.special?k.code:k.label.textContent);
+  k.b.classList.toggle('on',(k.code.startsWith('Shift')&&(shift||physicalShift))||(k.code==='CapsLock'&&caps));
+  if(k.code.startsWith('Shift')||k.code==='CapsLock')k.b.setAttribute('aria-pressed',String(k.b.classList.contains('on')));
+ }
+ out.lang=language.value;
+}
+function remember(){cursorStart=out.selectionStart;cursorEnd=out.selectionEnd;}
+function count(){status.textContent=Array.from(out.value).length+' characters';}
+for(const e of ['input','select','click','keyup','focus','blur'])out.addEventListener(e,()=>{remember();count();});
+function edit(text,del=false){
+ let start=cursorStart,end=cursorEnd;
+ if(del&&start===end&&start>0){const prior=Array.from(out.value.slice(0,start)).pop();start-=prior.length;}
+ out.setRangeText(text,start,end,'end');remember();count();
+}
+function move(d){const pos=d<0?Math.max(0,cursorStart-1):Math.min(out.value.length,cursorEnd+1);out.setSelectionRange(pos,pos);remember();}
+function flash(k){k.b.classList.add('pressed');clearTimeout(k.timer);k.timer=setTimeout(()=>k.b.classList.remove('pressed'),160);}
+function activate(k,physical=false){
+ flash(k);
+ if(k.code.startsWith('Shift')){if(!physical)shift=!shift;}
+ else if(k.code==='CapsLock')caps=!caps;
+ else if(k.code==='Backspace')edit('',true);
+ else if(k.code==='Enter')edit('\n');
+ else if(k.code==='Space')edit(' ');
+ else if(k.code==='Tab')edit('\t');
+ else if(k.code==='ArrowLeft')move(-1);
+ else if(k.code==='ArrowRight')move(1);
+ else {edit(keyValue(k));if(shift)shift=false;}
+ refresh();
+}
+language.addEventListener('change',()=>{shift=false;caps=false;refresh();});
+$('clear').addEventListener('click',()=>{out.value='';out.setSelectionRange(0,0);remember();count();});
+$('copy').addEventListener('click',async()=>{
+ try {await navigator.clipboard.writeText(out.value);}
+ catch{out.focus();out.select();if(!document.execCommand('copy')){status.textContent='Select text to copy';return;}remember();}
+ status.textContent='Copied';setTimeout(count,1500);
+});
+window.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ if(e.code.startsWith('Shift')){physicalShift=true;refresh();return;}
+ if(e.target.matches('select,button')&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))return;
+ if(e.code==='Tab')return;
+ if(e.target===out&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Delete'].includes(e.code))return;
+ const k=lookup.get(e.code);if(!k)return;
+ e.preventDefault();activate(k,true);
+});
+window.addEventListener('keyup',e=>{if(e.code.startsWith('Shift')){physicalShift=false;refresh();}});
+window.addEventListener('blur',()=>{physicalShift=false;refresh();});
+function target(k,i){
+ if(mode==='keyboard')return [k.x,k.y,0,0,0,k.w];
+ if(mode==='sphere'){
+  const N=entries.length,p=Math.acos(1-2*(i+.5)/N),a=(i*Math.PI*(3-Math.sqrt(5)))%(2*Math.PI),R=215;
+  return [R*Math.sin(p)*Math.sin(a),-R*Math.cos(p),R*Math.sin(p)*Math.cos(a),90-p*180/Math.PI,(a*180/Math.PI+180)%360-180,58];
+ }
+ if(mode==='helix'){
+  const a=i*.38,R=165;
+  return [R*Math.sin(a),(i-(entries.length-1)/2)*8,R*Math.cos(a),0,(a*180/Math.PI+180)%360-180,58];
+ }
+ const cols=5,rows=4,layer=Math.floor(i/(cols*rows)),j=i%(cols*rows);
+ return [(j%cols-2)*83,(Math.floor(j/cols)-1.5)*83,(layer-1)*120,0,0,58];
+}
+function shape(){
+ entries.forEach((k,i)=>{const [x,y,z,a,b,w]=target(k,i);k.b.style.width=w+'px';k.b.style.transform='translate3d('+x+'px,'+y+'px,'+z+'px) rotateY('+b+'deg) rotateX('+a+'deg) translate(-50%,-50%)';});
+ calculateFit();
+}
+function calculateFit(){
+ const r=stage.getBoundingClientRect();const widths={keyboard:1000,sphere:560,helix:490,grid:560},heights={keyboard:370,sphere:560,helix:640,grid:450};
+ fit=Math.min((r.width-24)/widths[mode],(r.height-20)/heights[mode],1.35);fit=Math.max(.12,fit);render();
+}
+function render(){space.style.transform='scale('+fit*zoom+') rotateX('+rx+'deg) rotateY('+ry+'deg)';}
+function resetView(){rx=mode==='keyboard'?-5:mode==='grid'?-14:0;ry=mode==='grid'?-23:0;zoom=1;render();}
+function stopSpin(){spinning=false;$('spin').classList.remove('active');$('spin').setAttribute('aria-pressed','false');}
+document.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{
+ mode=btn.dataset.mode;document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn));});resetView();shape();
+}));
+$('reset').addEventListener('click',()=>{stopSpin();resetView();});
+$('spin').addEventListener('click',()=>{spinning=!spinning;$('spin').classList.toggle('active',spinning);$('spin').setAttribute('aria-pressed',String(spinning));});
+let last=0;
+function frame(t){if(spinning){ry+=(last?Math.min(t-last,40):0)*.018;render();}last=t;requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+let suppressUntil=0,dragging=false,lastX=0,lastY=0,startX=0,startY=0,pinch=0;
+const pointers=new Map(),clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function distance(){const p=[...pointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);}
+stage.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===1){startX=lastX=e.clientX;startY=lastY=e.clientY;dragging=false;}
+ else if(pointers.size===2){pinch=distance();dragging=true;stopSpin();stage.classList.add('dragging');for(const id of pointers.keys())stage.setPointerCapture(id);}
+});
+stage.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pointers.size===2){const d=distance();if(pinch>0)zoom=clamp(zoom*d/pinch,.5,3);pinch=d;render();return;}
+ if(!dragging&&Math.hypot(e.clientX-startX,e.clientY-startY)>5){dragging=true;stopSpin();stage.setPointerCapture(e.pointerId);stage.classList.add('dragging');}
+ if(dragging&&pointers.size===1){ry+=(e.clientX-lastX)*.36;rx-=(e.clientY-lastY)*.36;render();}
+ lastX=e.clientX;lastY=e.clientY;
+});
+function end(e){if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);if(dragging)suppressUntil=performance.now()+250;if(pointers.size===1){const p=[...pointers.values()][0];lastX=p.x;lastY=p.y;}if(!pointers.size){dragging=false;pinch=0;stage.classList.remove('dragging');}}
+stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);window.addEventListener('pointerup',end);
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,3);render();},{passive:false});
+new ResizeObserver(calculateFit).observe(stage);
+refresh();resetView();shape();count();
+})();
+</script>
+</body>
+</html>
