@@ -118,7 +118,7 @@
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 5000);
     try {
-      const res = await fetch(API + path, { signal: ctl.signal, cache: 'no-store' });
+      const res = await fetch(API + path, { signal: ctl.signal, cache: 'no-store', keepalive: true });
       if (res.status === 404) return 0;
       if (!res.ok) return null;
       const data = await res.json();
@@ -133,6 +133,13 @@
   function hit(key) {
     if (localHost) return counter('/get/' + NS + '/' + key);
     return counter('/hit/' + NS + '/' + key);
+  }
+
+  function hitOnLeave(key) {
+    if (localHost) return;
+    try {
+      fetch(API + '/hit/' + NS + '/' + key, { cache: 'no-store', keepalive: true }).catch(() => {});
+    } catch { /* ignore */ }
   }
 
   function get(key) { return counter('/get/' + NS + '/' + key); }
@@ -180,7 +187,7 @@
       next.sessions += 1;
       bump(next.stays, stayKey(ms));
       saveLocal(next);
-      hit(stayKey(ms));
+      hitOnLeave(stayKey(ms));
     };
     window.addEventListener('pagehide', finish);
     document.addEventListener('visibilitychange', () => {
