@@ -24,7 +24,9 @@ Or open: **https://denislopdev.github.io/keyspace-3d/**
 | 3D shapes | Keyboard, Sphere, Helix, Grid |
 | View | Drag to rotate, scroll or pinch to zoom, auto rotate |
 | Output | Character count, Copy, Clear |
-| Privacy | 100% client-side — typed text stays in the browser |
+| Themes | Cyan, amber, violet, emerald, light |
+| Statistics | Public page with visits, referrers, language, and stay time |
+| Privacy | Typed text stays in the browser. Visit counters use the free Abacus API |
 
 ---
 
@@ -34,6 +36,7 @@ Or open: **https://denislopdev.github.io/keyspace-3d/**
 2. Click keys, or type on a physical keyboard
 3. Drag the stage to rotate, scroll or pinch to zoom
 4. Copy the text when you are done
+5. Open **Statistics** for visit numbers, or use **Theme** to change colors
 
 ---
 

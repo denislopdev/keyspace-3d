@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-theme="cyan">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a101a">
+<title>KeySpace 3D — Statistics</title>
+<style>
+:root,html[data-theme="cyan"]{color-scheme:dark;--bg:#0a101a;--bg2:#142d3c;--panel:#101b2b;--line:#30445a;--accent:#75e6fa;--muted:#8da4b7;--white:#e6f6fb;--card:#0d1825e8;--btn:#142232}
+html[data-theme="amber"]{color-scheme:dark;--bg:#140e08;--bg2:#3a2712;--panel:#1d150d;--line:#6a4a28;--accent:#ffbf69;--muted:#c2a27a;--white:#fff4e4;--card:#1a120be8;--btn:#24180e}
+html[data-theme="violet"]{color-scheme:dark;--bg:#100816;--bg2:#2a1840;--panel:#1a1024;--line:#5a3d78;--accent:#d7b4ff;--muted:#b49ac8;--white:#f6eeff;--card:#160d1ee8;--btn:#21142c}
+html[data-theme="emerald"]{color-scheme:dark;--bg:#07140f;--bg2:#123528;--panel:#0d1d17;--line:#2f5d49;--accent:#7dffc3;--muted:#8fb8a6;--white:#e9fff5;--card:#0b1813e8;--btn:#10241c}
+html[data-theme="light"]{color-scheme:light;--bg:#eef4f8;--bg2:#d5e6ef;--panel:#ffffff;--line:#b7c9d4;--accent:#0b7f96;--muted:#4d6674;--white:#16303b;--card:#fffffff2;--btn:#f4f8fb}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,var(--bg2) 0%,var(--bg) 62%);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+a{color:var(--accent)}
+.wrap{width:min(920px,calc(100% - 32px));margin:0 auto;padding:28px 0 48px}
+header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.brand{font-weight:700;font-size:22px;letter-spacing:.04em}.brand span{color:var(--accent)}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.control,button{font:inherit;color:inherit;cursor:pointer;background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:9px 13px;text-decoration:none;display:inline-flex;align-items:center}
+.control:hover,button:hover{border-color:var(--accent)}
+h1{margin:0 0 8px;font-size:32px}
+.lead,.note{color:var(--muted);line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:22px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card b{display:block;font-size:28px;margin-top:6px}
+.card span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+section{margin:28px 0}
+h2{font-size:18px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+td{padding:10px 12px;border-top:1px solid var(--line)}
+tr:first-child td{border-top:0}
+td:last-child{text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.credit{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.coffee{background:#ffdd00;color:#111;border-color:#e2c400;font-weight:700}
+.coffee:hover{border-color:#111}
+@media(max-width:700px){.two{grid-template-columns:1fr}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Key<span>Space</span> 3D</div>
+    <div class="nav">
+      <a class="control" href="./">Back to keyboard</a>
+      <button class="control" id="theme" type="button">Theme: cyan</button>
+    </div>
+  </header>
+  <h1>Statistics</h1>
+  <p class="lead">Public visit numbers for KeySpace 3D: where people arrived from, which keyboard language they chose, and roughly how long they stayed.</p>
+  <p class="note" id="stats-status">Loading…</p>
+
+  <div class="grid">
+    <div class="card"><span>Global visits</span><b id="global-visits">—</b></div>
+    <div class="card"><span>Approx. average stay</span><b id="global-avg">—</b></div>
+    <div class="card"><span>This device visits</span><b id="local-visits">—</b></div>
+    <div class="card"><span>This device average stay</span><b id="local-avg">—</b></div>
+  </div>
+
+  <div class="two">
+    <section>
+      <h2>Where visitors came from</h2>
+      <table id="global-refs"></table>
+    </section>
+    <section>
+      <h2>Keyboard language</h2>
+      <table id="global-langs"></table>
+    </section>
+  </div>
+
+  <section>
+    <h2>Time on the keyboard</h2>
+    <table id="global-stays"></table>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2>This device</h2>
+      <p class="note">This browser only. Current visit referrer: <b id="local-ref">—</b></p>
+      <table id="local-refs"></table>
+    </section>
+    <section>
+      <h2>This device languages and stay</h2>
+      <table id="local-langs"></table>
+      <table id="local-stays" style="margin-top:12px"></table>
+    </section>
+  </div>
+
+  <div class="credit">
+    <div>Built and managed by <b>Denis Lop</b></div>
+    <div>Inspired by <a href="https://threejs.org/examples/css3d_periodictable.html" target="_blank" rel="noopener">Three.js periodic table</a></div>
+    <a class="control coffee" href="https://buymeacoffee.com/denislopdev" target="_blank" rel="noopener noreferrer">☕ Buy me a coffee</a>
+  </div>
+</div>
+<script src="./stats.js"></script>
+<script>
+document.getElementById('theme').addEventListener('click', () => KeySpaceStats.cycleTheme());
+KeySpaceStats.renderStatsPage();
+</script>
+</body>
+</html>
